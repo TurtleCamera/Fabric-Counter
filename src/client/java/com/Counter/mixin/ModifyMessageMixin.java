@@ -15,18 +15,22 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
-import net.minecraft.util.Crypt;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.*;
 
 @Mixin(ClientPacketListener.class)
 public class ModifyMessageMixin {
+    @Unique
+    private static final SecureRandom counter$SALT_RANDOM = new SecureRandom();
+
     // Shadow private variables, so I can use them
     @Shadow
     private LastSeenMessagesTracker lastSeenMessages;
@@ -251,7 +255,7 @@ public class ModifyMessageMixin {
                 String chunk = content.substring(start, end);
 
                 Instant instantChunk = Instant.now();
-                long lChunk = Crypt.SaltSupplier.getLong();
+                long lChunk = counter$SALT_RANDOM.nextLong();
                 LastSeenMessagesTracker.Update updateChunk = this.lastSeenMessages.generateAndApplyUpdate();
                 MessageSignature messageSignatureChunk = this.signedMessageEncoder.pack(
                         new SignedMessageBody(chunk, instantChunk, lChunk, updateChunk.lastSeen())
